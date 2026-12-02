@@ -1,0 +1,51 @@
+# Render Blueprint for StudyAI (FastAPI backend + Next.js frontend).
+# Deploy from the Render Dashboard -> New -> Blueprint and set GEMINI_API_KEY.
+
+services:
+  - type: web
+    name: studyai-backend
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: starter
+    healthCheckPath: /api/v1/health
+    disk:
+      name: studyai-data
+      mountPath: /app/data
+      sizeGB: 5
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      - key: DATA_DIR
+        value: /app/data
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_CHAT_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_EMBEDDING_MODEL
+        value: gemini-embedding-001
+      - key: EMBEDDING_DIMENSIONS
+        value: "768"
+      - key: MAX_UPLOAD_MB
+        value: "50"
+      - key: CORS_ORIGINS
+        value: https://studyai-frontend.onrender.com
+      - key: CORS_ORIGIN_REGEX
+        value: https://studyai-frontend.*\.onrender\.com
+
+  - type: web
+    name: studyai-frontend
+    runtime: docker
+    dockerfilePath: ./frontend/Dockerfile
+    dockerContext: ./frontend
+    plan: starter
+    envVars:
+      - key: NEXT_PUBLIC_API_URL
+        fromService:
+          type: web
+          name: studyai-backend
+          property: host
+      - key: NEXT_PUBLIC_MAX_UPLOAD_MB
+        value: "50"
